@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -62,19 +61,21 @@
     }
 
     .app-header h1 {
-      font-size: 24px;
+      font-size: 30px;
       font-weight: 700;
       letter-spacing: -0.5px;
+      text-align: center;
     }
 
     .app-header p {
       font-size: 13px;
       color: var(--ios-gray-text);
       margin-top: 4px;
+      text-align: center;
     }
 
     .scroll-content {
-      padding: 16px 16px 200px 16px;
+      padding: 16px 16px 260px 16px; /* 하단 바 확장으로 하단 여백 소폭 증가 */
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -211,7 +212,6 @@
       color: var(--ios-blue);
     }
 
-    /* 즐겨찾기 전용 스타일 추가 */
     .chip.favorite-chip {
       background: rgba(0, 122, 255, 0.05);
       border: 1px solid rgba(0, 122, 255, 0.15);
@@ -246,7 +246,6 @@
       gap: 8px;
     }
 
-    /* 즐겨찾기 등록을 위한 보조 버튼 스타일 */
     .secondary-action-button {
       background: rgba(0, 122, 255, 0.1);
       color: var(--ios-blue);
@@ -323,13 +322,13 @@
       box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.08);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .dashboard-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
 
     .dashboard-box {
@@ -346,12 +345,16 @@
     }
 
     .dashboard-box .value {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
     }
 
     .dashboard-box .value.danger {
       color: var(--ios-red);
+    }
+
+    .dashboard-box .value.prime {
+      color: var(--ios-orange);
     }
 
     .total-divider {
@@ -384,7 +387,7 @@
 <div class="phone-viewport">
   
   <header class="app-header">
-    <h1>Interior Film Pro</h1>
+    <h1>KM 필름 견적 계산기</h1>
     <p>종합 인테리어 필름 견적 & 실시간 손실 분석기</p>
   </header>
 
@@ -394,7 +397,7 @@
       <h2 class="card-title">01. 자재 정보 입력</h2>
       
       <div class="preset-chips" id="favorite-films-container">
-        </div>
+      </div>
 
       <div class="ios-list">
         <div class="ios-row">
@@ -502,12 +505,20 @@
         <span class="label">낭비되는 손실비용</span>
         <span class="value danger" id="loss-cost">0 원</span>
       </div>
+      <div class="dashboard-box">
+        <span class="label">투입 인력 (총 품셈)</span>
+        <span class="value prime" id="total-manpower">0.00 품</span>
+      </div>
+      <div class="dashboard-box">
+        <span class="label">표준 DB 인건비</span>
+        <span class="value prime" id="total-labor-cost">0 원</span>
+      </div>
     </div>
     
     <div class="total-divider"></div>
     
     <div class="total-row">
-      <span class="total-title">최종 자재 견적가</span>
+      <span class="total-title">최종 종합 견적가</span>
       <span class="total-price" id="total-price">0 원</span>
     </div>
   </div>
@@ -518,12 +529,23 @@
   const items = [];
   let currentTarget = 'door';
 
-  // 기본 저장된 시트지 즐겨찾기 목록 (초기값 예시)
+  // 기본 저장된 시트지 즐겨찾기 목록
   let favoriteFilms = [
     { name: "무광 솔리드 화이트", width: 122, price: 45000 },
     { name: "현대 보들 S176", width: 122, price: 48000 },
     { name: "영림 발크 120", width: 122, price: 42000 }
   ];
+
+  // 표준 공정 데이터베이스 (ERP 기준 품셈 및 단가 설정)
+  // 품(Man-day): 개당 혹은 특정 단위당 소요되는 인력 비율 계산 기준
+  const processDB = {
+    door:      { name: "문짝/문틀",  laborRatePerQty: 0.25, dayRate: 250000 },  // 4개당 1품 (기공 기준 일당 25만원)
+    sash:      { name: "샷시/창문",  laborRatePerQty: 0.40, dayRate: 250000 },  // 난이도 상, 개당 0.4품
+    closet:    { name: "붙박이장",   laborRatePerQty: 0.30, dayRate: 250000 },  
+    furniture: { name: "일반가구",   laborRatePerQty: 0.20, dayRate: 250000 },  
+    kitchen:   { name: "싱크/주방",  laborRatePerQty: 0.35, dayRate: 250000 },  
+    etc:       { name: "기타부위",   laborRatePerQty: 0.15, dayRate: 250000 }   
+  };
 
   // 각 부위별 추천 크기 프리셋
   const targetConfig = {
@@ -576,7 +598,6 @@
     }
   };
 
-  // 1. 즐겨찾기 시트지 목록 렌더링 함수
   function renderFavoriteFilms() {
     const container = document.getElementById('favorite-films-container');
     container.innerHTML = '';
@@ -589,9 +610,7 @@
     favoriteFilms.forEach((film, index) => {
       const chip = document.createElement('div');
       chip.className = 'chip favorite-chip';
-      // 클릭 시 자재 정보 자동 입력
       chip.onclick = (e) => {
-        // 삭제 아이콘 클릭 시에는 작동하지 않도록 방어
         if (e.target.closest('.delete-fav-btn')) return;
         
         document.getElementById('film-name').value = film.name;
@@ -611,7 +630,6 @@
     });
   }
 
-  // 2. 새로운 시트지 즐겨찾기 등록 함수
   function addFavoriteFilm() {
     const name = document.getElementById('film-name').value.trim();
     const width = parseFloat(document.getElementById('film-width').value);
@@ -622,7 +640,6 @@
       return;
     }
 
-    // 중복 이름 처리 방지 및 등록
     const exists = favoriteFilms.some(f => f.name === name && f.width === width && f.price === price);
     if (exists) {
       alert('이미 동일한 사양의 시트지가 즐겨찾기에 있습니다.');
@@ -630,20 +647,16 @@
     }
 
     favoriteFilms.push({ name, width, price });
-    
-    // 로컬 스토리지 등에 저장하여 새로고침 시에도 유지되도록 설계
     saveFavoritesToLocalStorage();
     renderFavoriteFilms();
   }
 
-  // 3. 즐겨찾기 자재 삭제 함수
   function deleteFavoriteFilm(index) {
     favoriteFilms.splice(index, 1);
     saveFavoritesToLocalStorage();
     renderFavoriteFilms();
   }
 
-  // 로컬 스토리지 유틸
   function saveFavoritesToLocalStorage() {
     localStorage.setItem('fav_films', JSON.stringify(favoriteFilms));
   }
@@ -699,6 +712,7 @@
 
     items.push({
       id: Date.now(),
+      targetKey: currentTarget, // 공정 DB 참조를 위한 키 저장
       targetName: targetConfig[currentTarget].name,
       width: w,
       height: h,
@@ -744,28 +758,39 @@
     });
   }
 
-  // 실시간 원자재 폭 및 가격 반영 연산 엔진
+  // 실시간 연산 엔진 (자재비 + 표준 DB 기반 인건비 통합 연산)
   function calculateAll() {
     const filmWidthCm = parseFloat(document.getElementById('film-width').value);
     const rollPrice = parseFloat(document.getElementById('film-price').value);
     const cutMarginCm = parseFloat(document.getElementById('cut-margin').value) || 0;
 
-    // 비정상 입력 방어 코드
     if (isNaN(filmWidthCm) || filmWidthCm <= 0 || isNaN(rollPrice) || rollPrice < 0) {
       return;
     }
 
     let totalNetArea = 0;
     let totalNeededLengthM = 0;
+    let totalManpower = 0;    // 총 품셈 변수 초기화
+    let totalLaborCost = 0;   // 총 인건비 변수 초기화
 
     items.forEach(item => {
+      // 1. 자재 산출 로직
       const singleArea = (item.width / 100) * (item.height / 100);
       totalNetArea += (singleArea * item.qty);
 
-      // 가로 세로 폭 재단 설계 로직
       const strips = Math.ceil(item.width / filmWidthCm);
       const cutLengthM = (item.height + cutMarginCm) / 100;
       totalNeededLengthM += (strips * cutLengthM * item.qty);
+
+      // 2. 데이터베이스 기반 표준 인건비 및 투입량 자동 계산 로직
+      const dbConfig = processDB[item.targetKey];
+      if (dbConfig) {
+        // 부위별 기본 품셈 공식: 수량 × 개당 소요 품셈
+        const itemManpower = item.qty * dbConfig.laborRatePerQty;
+        totalManpower += itemManpower;
+        // 인건비 공식: 해당 공정 품셈 × 기본 일당
+        totalLaborCost += (itemManpower * dbConfig.dayRate);
+      }
     });
 
     if (totalNetArea === 0) {
@@ -773,30 +798,42 @@
       document.getElementById('needed-length').innerText = '0.0 m';
       document.getElementById('loss-rate').innerText = '0.0 %';
       document.getElementById('loss-cost').innerText = '0 원';
+      document.getElementById('total-manpower').innerText = '0.00 품';
+      document.getElementById('total-labor-cost').innerText = '0 원';
       document.getElementById('total-price').innerText = '0 원';
       return;
     }
 
-    // 50m 1롤 기준 미터당 단가
+    // 50m 1롤 기준 미터당 자재 단가 계산
     const pricePerMeter = rollPrice / 50;
-    const totalPrice = Math.round(totalNeededLengthM * pricePerMeter);
+    const totalMaterialPrice = Math.round(totalNeededLengthM * pricePerMeter);
 
     const purchasedArea = totalNeededLengthM * (filmWidthCm / 100);
     const wasteArea = Math.max(0, purchasedArea - totalNetArea);
     
     const lossPercentage = purchasedArea > 0 ? (wasteArea / purchasedArea) * 100 : 0;
-    const lossCost = Math.round(totalPrice * (lossPercentage / 100));
+    const lossCost = Math.round(totalMaterialPrice * (lossPercentage / 100));
 
+    // 자재비와 표준 DB 인건비를 합산하여 최종 종합 견적가 도출
+    const finalTotalPrice = totalMaterialPrice + totalLaborCost;
+
+    // 화면 데이터 바인딩
     document.getElementById('net-area').innerText = `${totalNetArea.toFixed(2)} ㎡`;
     document.getElementById('needed-length').innerText = `${totalNeededLengthM.toFixed(1)} m`;
     document.getElementById('loss-rate').innerText = `${lossPercentage.toFixed(1)} %`;
     document.getElementById('loss-cost').innerText = `${lossCost.toLocaleString()} 원`;
-    document.getElementById('total-price').innerText = `${totalPrice.toLocaleString()} 원`;
+    
+    // 신규 인건비 항목 바인딩
+    document.getElementById('total-manpower').innerText = `${totalManpower.toFixed(2)} 품`;
+    document.getElementById('total-labor-cost').innerText = `${Math.round(totalLaborCost).toLocaleString()} 원`;
+    
+    // 최종 금액 갱신
+    document.getElementById('total-price').innerText = `${finalTotalPrice.toLocaleString()} 원`;
   }
 
   window.onload = () => {
-    loadFavoritesFromLocalStorage(); // 저장된 즐겨찾기 불러오기
-    renderFavoriteFilms();           // 즐겨찾기 칩 목록 표시
+    loadFavoritesFromLocalStorage(); 
+    renderFavoriteFilms();           
     renderPresets('door');
   };
 </script>
