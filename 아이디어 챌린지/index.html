@@ -201,11 +201,34 @@
       white-space: nowrap;
       cursor: pointer;
       transition: background 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .chip:active {
       background: rgba(0, 122, 255, 0.1);
       color: var(--ios-blue);
+    }
+
+    /* 즐겨찾기 전용 스타일 추가 */
+    .chip.favorite-chip {
+      background: rgba(0, 122, 255, 0.05);
+      border: 1px solid rgba(0, 122, 255, 0.15);
+      color: var(--ios-blue);
+    }
+    
+    .chip.favorite-chip:active {
+      background: rgba(0, 122, 255, 0.15);
+    }
+
+    .chip .delete-fav-btn {
+      background: none;
+      border: none;
+      color: var(--ios-red);
+      font-size: 12px;
+      padding-left: 4px;
+      cursor: pointer;
     }
 
     .action-button {
@@ -221,6 +244,27 @@
       justify-content: center;
       align-items: center;
       gap: 8px;
+    }
+
+    /* 즐겨찾기 등록을 위한 보조 버튼 스타일 */
+    .secondary-action-button {
+      background: rgba(0, 122, 255, 0.1);
+      color: var(--ios-blue);
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+
+    .secondary-action-button:active {
+      background: rgba(0, 122, 255, 0.2);
     }
 
     .action-button:active {
@@ -348,6 +392,10 @@
 
     <section class="ios-group-card">
       <h2 class="card-title">01. 자재 정보 입력</h2>
+      
+      <div class="preset-chips" id="favorite-films-container">
+        </div>
+
       <div class="ios-list">
         <div class="ios-row">
           <label>자재명 (메모용)</label>
@@ -377,6 +425,10 @@
           </div>
         </div>
       </div>
+
+      <button class="secondary-action-button" onclick="addFavoriteFilm()">
+        <i class="fa-solid fa-star"></i> 현재 자재 즐겨찾기에 등록
+      </button>
     </section>
 
     <section class="ios-group-card">
@@ -392,7 +444,7 @@
       </div>
 
       <div class="preset-chips" id="preset-container">
-        </div>
+      </div>
 
       <div class="ios-list">
         <div class="ios-row">
@@ -466,6 +518,13 @@
   const items = [];
   let currentTarget = 'door';
 
+  // 기본 저장된 시트지 즐겨찾기 목록 (초기값 예시)
+  let favoriteFilms = [
+    { name: "무광 솔리드 화이트", width: 122, price: 45000 },
+    { name: "현대 보들 S176", width: 122, price: 48000 },
+    { name: "영림 발크 120", width: 122, price: 42000 }
+  ];
+
   // 각 부위별 추천 크기 프리셋
   const targetConfig = {
     door: {
@@ -516,6 +575,85 @@
       ]
     }
   };
+
+  // 1. 즐겨찾기 시트지 목록 렌더링 함수
+  function renderFavoriteFilms() {
+    const container = document.getElementById('favorite-films-container');
+    container.innerHTML = '';
+
+    if (favoriteFilms.length === 0) {
+      container.innerHTML = '<span style="font-size: 12px; color: var(--ios-gray-text); padding: 8px 4px;">즐겨찾는 시트지를 등록해 보세요.</span>';
+      return;
+    }
+
+    favoriteFilms.forEach((film, index) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip favorite-chip';
+      // 클릭 시 자재 정보 자동 입력
+      chip.onclick = (e) => {
+        // 삭제 아이콘 클릭 시에는 작동하지 않도록 방어
+        if (e.target.closest('.delete-fav-btn')) return;
+        
+        document.getElementById('film-name').value = film.name;
+        document.getElementById('film-width').value = film.width;
+        document.getElementById('film-price').value = film.price;
+        calculateAll();
+      };
+
+      chip.innerHTML = `
+        <i class="fa-solid fa-star" style="font-size: 10px;"></i>
+        <span>${film.name} (${film.width}cm)</span>
+        <button class="delete-fav-btn" onclick="deleteFavoriteFilm(${index})">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      `;
+      container.appendChild(chip);
+    });
+  }
+
+  // 2. 새로운 시트지 즐겨찾기 등록 함수
+  function addFavoriteFilm() {
+    const name = document.getElementById('film-name').value.trim();
+    const width = parseFloat(document.getElementById('film-width').value);
+    const price = parseFloat(document.getElementById('film-price').value);
+
+    if (!name || isNaN(width) || width <= 0 || isNaN(price) || price < 0) {
+      alert('올바른 자재 정보(자재명, 가로폭, 가격)를 먼저 입력해주세요.');
+      return;
+    }
+
+    // 중복 이름 처리 방지 및 등록
+    const exists = favoriteFilms.some(f => f.name === name && f.width === width && f.price === price);
+    if (exists) {
+      alert('이미 동일한 사양의 시트지가 즐겨찾기에 있습니다.');
+      return;
+    }
+
+    favoriteFilms.push({ name, width, price });
+    
+    // 로컬 스토리지 등에 저장하여 새로고침 시에도 유지되도록 설계
+    saveFavoritesToLocalStorage();
+    renderFavoriteFilms();
+  }
+
+  // 3. 즐겨찾기 자재 삭제 함수
+  function deleteFavoriteFilm(index) {
+    favoriteFilms.splice(index, 1);
+    saveFavoritesToLocalStorage();
+    renderFavoriteFilms();
+  }
+
+  // 로컬 스토리지 유틸
+  function saveFavoritesToLocalStorage() {
+    localStorage.setItem('fav_films', JSON.stringify(favoriteFilms));
+  }
+
+  function loadFavoritesFromLocalStorage() {
+    const data = localStorage.getItem('fav_films');
+    if (data) {
+      favoriteFilms = JSON.parse(data);
+    }
+  }
 
   function setTarget(target, element) {
     currentTarget = target;
@@ -657,6 +795,8 @@
   }
 
   window.onload = () => {
+    loadFavoritesFromLocalStorage(); // 저장된 즐겨찾기 불러오기
+    renderFavoriteFilms();           // 즐겨찾기 칩 목록 표시
     renderPresets('door');
   };
 </script>
