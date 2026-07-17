@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  
+
   <style>
     :root {
       --ios-bg: #F2F2F7;
@@ -53,9 +53,9 @@
       padding: 24px 20px 12px 20px;
       position: sticky;
       top: 0;
-      background: rgba(242, 242, 247, 0.85);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(242, 242, 247, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       z-index: 90;
       border-bottom: 1px solid rgba(60, 60, 67, 0.05);
     }
@@ -65,6 +65,19 @@
       font-weight: 700;
       letter-spacing: -0.5px;
       text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .app-header h1 .logo-text {
+      color: #4A7DFF;
+    }
+
+    .app-header h1 .logo-gear {
+      color: #8FB4FA;
+      font-size: 26px;
     }
 
     .app-header p {
@@ -217,7 +230,7 @@
       border: 1px solid rgba(0, 122, 255, 0.15);
       color: var(--ios-blue);
     }
-    
+
     .chip.favorite-chip:active {
       background: rgba(0, 122, 255, 0.15);
     }
@@ -385,17 +398,57 @@
 <body>
 
 <div class="phone-viewport">
-  
+
   <header class="app-header">
-    <h1>KM 필름 견적 계산기</h1>
+    <h1><span class="logo-text">스마트</span><i class="fa-solid fa-gear logo-gear"></i><span class="logo-text">견적</span></h1>
     <p>종합 인테리어 필름 견적 & 실시간 손실 분석기</p>
   </header>
 
-  <div class="scroll-content">
+  <!-- ===================== 홈 화면 ===================== -->
+  <div id="screen-home" class="scroll-content" style="padding-bottom: 24px;">
+
+    <section class="ios-group-card" style="align-items: center; text-align: center; padding: 32px 20px;">
+      <div style="font-size: 44px;">🧮</div>
+      <h2 style="font-size: 19px; font-weight: 700;">인테리어 필름 · 도배 견적을 한번에</h2>
+      <p style="font-size: 13px; color: var(--ios-gray-text); line-height: 1.5;">자재 손실률과 표준 인건비까지 자동으로 계산해 드려요.</p>
+    </section>
+
+    <button class="action-button" onclick="showScreen('calculator')">
+      <i class="fa-solid fa-calculator"></i> 견적 짜기
+    </button>
+
+    <button class="secondary-action-button" onclick="findNearbyShops()">
+      <i class="fa-solid fa-location-dot"></i> 내 근처 업체 알아보기
+    </button>
+
+  </div>
+
+  <!-- ===================== 견적 계산기 화면 ===================== -->
+  <div id="screen-calculator" class="scroll-content" style="display: none;">
+
+    <button class="secondary-action-button" style="align-self: flex-start; padding: 8px 14px;" onclick="showScreen('home')">
+      <i class="fa-solid fa-arrow-left"></i> 홈으로
+    </button>
 
     <section class="ios-group-card">
       <h2 class="card-title">01. 자재 정보 입력</h2>
-      
+
+      <div class="ios-list" style="margin-bottom: -6px;">
+        <div class="ios-row" style="cursor: pointer;" onclick="toggleMaterialSearch()">
+          <label style="display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-magnifying-glass" style="color: var(--ios-blue);"></i> 자재 찾기
+          </label>
+          <i class="fa-solid fa-chevron-down" id="material-search-chevron" style="color: var(--ios-gray-text); transition: transform 0.15s ease;"></i>
+        </div>
+      </div>
+
+      <div id="material-search-panel" style="display: none; flex-direction: column; gap: 10px;">
+        <div class="ios-input-wrapper" style="width: 100%;">
+          <input type="text" id="material-search-input" placeholder="브랜드 또는 소재로 검색 (예: 한샘, 우드)" oninput="searchMaterials()" style="text-align: left; font-weight: 500;">
+        </div>
+        <div id="material-search-results" style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto;"></div>
+      </div>
+
       <div class="preset-chips" id="favorite-films-container">
       </div>
 
@@ -436,7 +489,7 @@
 
     <section class="ios-group-card">
       <h2 class="card-title">02. 시공처 및 규격 입력</h2>
-      
+
       <div class="target-grid">
         <button class="target-btn active" onclick="setTarget('door', this)">문짝/문틀 🚪</button>
         <button class="target-btn" onclick="setTarget('sash', this)">샷시/창문 🪟</button>
@@ -444,6 +497,8 @@
         <button class="target-btn" onclick="setTarget('furniture', this)">일반가구 🛋️</button>
         <button class="target-btn" onclick="setTarget('kitchen', this)">싱크/주방 🍳</button>
         <button class="target-btn" onclick="setTarget('etc', this)">기타부위 📝</button>
+        <button class="target-btn" onclick="setTarget('wallpaperWall', this)">벽도배 🧱</button>
+        <button class="target-btn" onclick="setTarget('wallpaperCeiling', this)">천장도배 🏠</button>
       </div>
 
       <div class="preset-chips" id="preset-container">
@@ -487,7 +542,7 @@
 
   </div>
 
-  <div class="ios-bottom-bar">
+  <div id="bottom-bar" class="ios-bottom-bar" style="display: none;">
     <div class="dashboard-grid">
       <div class="dashboard-box">
         <span class="label">순 시공 면적</span>
@@ -514,9 +569,9 @@
         <span class="value prime" id="total-labor-cost">0 원</span>
       </div>
     </div>
-    
+
     <div class="total-divider"></div>
-    
+
     <div class="total-row">
       <span class="total-title">최종 종합 견적가</span>
       <span class="total-price" id="total-price">0 원</span>
@@ -538,13 +593,18 @@
 
   // 표준 공정 데이터베이스 (ERP 기준 품셈 및 단가 설정)
   // 품(Man-day): 개당 혹은 특정 단위당 소요되는 인력 비율 계산 기준
+  // - laborRatePerQty: 개수(수량) 기반 품셈 (문/창문 등 개체 단위 시공)
+  // - laborRatePerArea: 면적(㎡) 기반 품셈 (도배 등 면 단위 시공)
   const processDB = {
     door:      { name: "문짝/문틀",  laborRatePerQty: 0.25, dayRate: 250000 },  // 4개당 1품 (기공 기준 일당 25만원)
     sash:      { name: "샷시/창문",  laborRatePerQty: 0.40, dayRate: 250000 },  // 난이도 상, 개당 0.4품
-    closet:    { name: "붙박이장",   laborRatePerQty: 0.30, dayRate: 250000 },  
-    furniture: { name: "일반가구",   laborRatePerQty: 0.20, dayRate: 250000 },  
-    kitchen:   { name: "싱크/주방",  laborRatePerQty: 0.35, dayRate: 250000 },  
-    etc:       { name: "기타부위",   laborRatePerQty: 0.15, dayRate: 250000 }   
+    closet:    { name: "붙박이장",   laborRatePerQty: 0.30, dayRate: 250000 },
+    furniture: { name: "일반가구",   laborRatePerQty: 0.20, dayRate: 250000 },
+    kitchen:   { name: "싱크/주방",  laborRatePerQty: 0.35, dayRate: 250000 },
+    etc:       { name: "기타부위",   laborRatePerQty: 0.15, dayRate: 250000 },
+    // 도배(벽/천장)는 개체 수가 아닌 시공 면적을 기준으로 품이 산정되므로 laborRatePerArea 사용
+    wallpaperWall:    { name: "벽도배",   laborRatePerArea: 0.030, dayRate: 200000 },  // 도배공 1인 1일 약 33㎡ 시공 기준 (1/33 ≈ 0.030품/㎡)
+    wallpaperCeiling: { name: "천장도배", laborRatePerArea: 0.045, dayRate: 200000 }   // 상향 작업으로 난이도 높아 1인 1일 약 22㎡ 기준 (1/22 ≈ 0.045품/㎡)
   };
 
   // 각 부위별 추천 크기 프리셋
@@ -595,8 +655,63 @@
         { name: "아트월 알판 (60x120)", w: 60, h: 120 },
         { name: "걸레받이 m당 (8x100)", w: 8, h: 100 }
       ]
+    },
+    wallpaperWall: {
+      wLabel: "벽 가로(W)", hLabel: "벽 세로(H)", name: "벽도배",
+      presets: [
+        { name: "거실 벽면 (400x230)", w: 400, h: 230 },
+        { name: "안방 벽면 (350x230)", w: 350, h: 230 },
+        { name: "작은방 벽면 (300x230)", w: 300, h: 230 }
+      ]
+    },
+    wallpaperCeiling: {
+      wLabel: "천장 가로(W)", hLabel: "천장 세로(H)", name: "천장도배",
+      presets: [
+        { name: "거실 천장 (400x350)", w: 400, h: 350 },
+        { name: "안방 천장 (350x300)", w: 350, h: 300 },
+        { name: "작은방 천장 (300x250)", w: 300, h: 250 }
+      ]
     }
   };
+
+  // ===================== 자재/브랜드 검색 데이터베이스 =====================
+  // 브랜드 10종 × 소재 10종 = 총 100개 샘플 데이터를 생성합니다.
+  // 검색은 브랜드명 / 소재명 / 상품명에 대한 부분 일치(includes) 방식으로 동작합니다.
+  const materialBrands = ["한샘", "LX하우시스", "현대엘앤씨", "영림임업", "KCC", "삼정데코", "동화기업", "이건마루", "보든인테리어", "리빙아트"];
+
+  const materialTypes = [
+    { key: "솔리드",     label: "무광 솔리드",       width: 122 },
+    { key: "우드",       label: "내추럴 우드그레인", width: 122 },
+    { key: "오크우드",   label: "오크 우드톤",       width: 122 },
+    { key: "체리우드",   label: "체리 우드톤",       width: 122 },
+    { key: "하이그로시", label: "하이그로시 유광",   width: 137 },
+    { key: "메탈",       label: "메탈릭 헤어라인",   width: 122 },
+    { key: "스톤",       label: "스톤 패턴",         width: 122 },
+    { key: "패브릭",     label: "패브릭 텍스처",     width: 137 },
+    { key: "마블",       label: "마블 패턴",         width: 122 },
+    { key: "컬러",       label: "비비드 컬러",       width: 122 }
+  ];
+
+  const materialDB = [];
+  (function buildMaterialDB() {
+    let seq = 1;
+    materialBrands.forEach((brand, bi) => {
+      materialTypes.forEach((t, ti) => {
+        const code = String(seq).padStart(3, '0');
+        // 데모용 결정론적 가격 산정 (브랜드/소재 인덱스 기반, 실제 단가와는 다를 수 있음)
+        const price = 38000 + (ti * 1200) + (bi * 700) + ((seq % 5) * 500);
+        materialDB.push({
+          id: seq,
+          brand: brand,
+          type: t.key,
+          name: `${t.label} ${code}`,
+          width: t.width,
+          price: price
+        });
+        seq++;
+      });
+    });
+  })();
 
   function renderFavoriteFilms() {
     const container = document.getElementById('favorite-films-container');
@@ -612,7 +727,7 @@
       chip.className = 'chip favorite-chip';
       chip.onclick = (e) => {
         if (e.target.closest('.delete-fav-btn')) return;
-        
+
         document.getElementById('film-name').value = film.name;
         document.getElementById('film-width').value = film.width;
         document.getElementById('film-price').value = film.price;
@@ -668,9 +783,105 @@
     }
   }
 
+  // ===================== 화면 전환 =====================
+  function showScreen(name) {
+    document.getElementById('screen-home').style.display = name === 'home' ? 'flex' : 'none';
+    document.getElementById('screen-calculator').style.display = name === 'calculator' ? 'flex' : 'none';
+    document.getElementById('bottom-bar').style.display = name === 'calculator' ? 'flex' : 'none';
+    window.scrollTo(0, 0);
+  }
+
+  // 내 근처 업체 알아보기: 위치 권한이 있으면 현재 위치 기준, 없으면 일반 검색으로 지도 검색을 엽니다.
+  function findNearbyShops() {
+    const query = encodeURIComponent('인테리어 필름 도배 시공업체');
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          window.open(`https://www.google.com/maps/search/${query}/@${latitude},${longitude},14z`, '_blank');
+        },
+        () => {
+          window.open(`https://www.google.com/maps/search/${query}`, '_blank');
+        }
+      );
+    } else {
+      window.open(`https://www.google.com/maps/search/${query}`, '_blank');
+    }
+  }
+
+  // ===================== 자재 찾기 (검색) =====================
+  function toggleMaterialSearch() {
+    const panel = document.getElementById('material-search-panel');
+    const chevron = document.getElementById('material-search-chevron');
+    const opening = panel.style.display !== 'flex';
+
+    panel.style.display = opening ? 'flex' : 'none';
+    chevron.style.transform = opening ? 'rotate(180deg)' : 'rotate(0deg)';
+
+    if (opening) {
+      document.getElementById('material-search-input').focus();
+      searchMaterials();
+    }
+  }
+
+  function searchMaterials() {
+    const raw = document.getElementById('material-search-input').value.trim();
+    const container = document.getElementById('material-search-results');
+
+    if (!raw) {
+      container.innerHTML = '<p style="font-size: 12px; color: var(--ios-gray-text); padding: 8px 2px;">브랜드명(예: 한샘) 또는 소재명(예: 우드)을 입력해 보세요.</p>';
+      return;
+    }
+
+    const q = raw.toLowerCase();
+    // 브랜드명 / 소재명 / 상품명 중 하나라도 검색어를 포함하면 매칭 (부분 일치 검색)
+    const matches = materialDB.filter(m =>
+      m.brand.toLowerCase().includes(q) ||
+      m.type.toLowerCase().includes(q) ||
+      m.name.toLowerCase().includes(q)
+    );
+
+    if (matches.length === 0) {
+      container.innerHTML = '<p style="font-size: 12px; color: var(--ios-gray-text); padding: 8px 2px;">검색 결과가 없습니다.</p>';
+      return;
+    }
+
+    container.innerHTML = `<p style="font-size: 12px; color: var(--ios-gray-text); margin-bottom: 2px;">${matches.length}건 검색됨</p>`;
+
+    matches.slice(0, 30).forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'added-item';
+      row.style.cursor = 'pointer';
+      row.style.marginBottom = '0';
+      row.onclick = () => selectMaterial(m.id);
+      row.innerHTML = `
+        <div class="item-info">
+          <span class="title">${m.brand} · ${m.name}</span>
+          <span class="spec">${m.type} · 폭 ${m.width}cm · ${m.price.toLocaleString()}원/50m롤</span>
+        </div>
+        <i class="fa-solid fa-chevron-right" style="color: var(--ios-gray-text); font-size: 13px;"></i>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  function selectMaterial(id) {
+    const m = materialDB.find(item => item.id === id);
+    if (!m) return;
+
+    document.getElementById('film-name').value = `${m.brand} ${m.name}`;
+    document.getElementById('film-width').value = m.width;
+    document.getElementById('film-price').value = m.price;
+    calculateAll();
+
+    toggleMaterialSearch();
+    document.getElementById('material-search-input').value = '';
+  }
+
   function setTarget(target, element) {
     currentTarget = target;
-    
+
     document.querySelectorAll('.target-btn').forEach(btn => btn.classList.remove('active'));
     element.classList.add('active');
 
@@ -683,7 +894,7 @@
   function renderPresets(target) {
     const container = document.getElementById('preset-container');
     container.innerHTML = '';
-    
+
     targetConfig[target].presets.forEach(preset => {
       const chip = document.createElement('button');
       chip.className = 'chip';
@@ -785,8 +996,16 @@
       // 2. 데이터베이스 기반 표준 인건비 및 투입량 자동 계산 로직
       const dbConfig = processDB[item.targetKey];
       if (dbConfig) {
-        // 부위별 기본 품셈 공식: 수량 × 개당 소요 품셈
-        const itemManpower = item.qty * dbConfig.laborRatePerQty;
+        let itemManpower = 0;
+
+        if (dbConfig.laborRatePerArea) {
+          // 도배 등 면적 기반 공정: 시공 면적(㎡) × ㎡당 소요 품셈
+          itemManpower = (singleArea * item.qty) * dbConfig.laborRatePerArea;
+        } else {
+          // 문/창문 등 개수 기반 공정: 수량 × 개당 소요 품셈
+          itemManpower = item.qty * dbConfig.laborRatePerQty;
+        }
+
         totalManpower += itemManpower;
         // 인건비 공식: 해당 공정 품셈 × 기본 일당
         totalLaborCost += (itemManpower * dbConfig.dayRate);
@@ -810,7 +1029,7 @@
 
     const purchasedArea = totalNeededLengthM * (filmWidthCm / 100);
     const wasteArea = Math.max(0, purchasedArea - totalNetArea);
-    
+
     const lossPercentage = purchasedArea > 0 ? (wasteArea / purchasedArea) * 100 : 0;
     const lossCost = Math.round(totalMaterialPrice * (lossPercentage / 100));
 
@@ -822,19 +1041,20 @@
     document.getElementById('needed-length').innerText = `${totalNeededLengthM.toFixed(1)} m`;
     document.getElementById('loss-rate').innerText = `${lossPercentage.toFixed(1)} %`;
     document.getElementById('loss-cost').innerText = `${lossCost.toLocaleString()} 원`;
-    
+
     // 신규 인건비 항목 바인딩
     document.getElementById('total-manpower').innerText = `${totalManpower.toFixed(2)} 품`;
     document.getElementById('total-labor-cost').innerText = `${Math.round(totalLaborCost).toLocaleString()} 원`;
-    
+
     // 최종 금액 갱신
     document.getElementById('total-price').innerText = `${finalTotalPrice.toLocaleString()} 원`;
   }
 
   window.onload = () => {
-    loadFavoritesFromLocalStorage(); 
-    renderFavoriteFilms();           
+    loadFavoritesFromLocalStorage();
+    renderFavoriteFilms();
     renderPresets('door');
+    showScreen('home');
   };
 </script>
 </body>
